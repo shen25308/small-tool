@@ -22,6 +22,12 @@ Use the window title bar to switch between the floating Today list and the full 
 
 Choose a project or tag in the sidebar to filter tasks. Use the magnifying glass to search task titles, project names, or tags. **Wrap up** shows what you finished and what is still open today.
 
+## Keep a journal
+
+Choose **Journal** in the sidebar to jot down ideas, observations, and reflections. Type in the box at the top and press **Save entry** or ⌘↩. Entries appear newest first, grouped by day, with the time they were written. Long entries collapse to a few lines; use **Show more** to read the rest. Click an entry to edit or delete it. A deleted entry can be restored with **Undo**.
+
+To write an entry from anywhere, including the floating Today list, choose **More (…) → New journal entry** or press ⌘J. An unsaved draft stays in the box if you close it. Search (⌘F) also finds journal entries. Entries are saved on this Mac in the same workspace file as your tasks.
+
 ## Read a result beside your editor
 
 Choose **More (…) → Show result panel** in the mountain cover and drag it beside your document. The result panel and inbox start with collapsed previews. **More → Latest result** opens the latest receipt inside the workspace. Click the preview or focus it and press Space to expand it. Shishi selects sentences from the saved reply, including changes, checks, unresolved work, and file names. Use the original-reply control to read the stored text.

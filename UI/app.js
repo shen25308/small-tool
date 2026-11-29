@@ -10,7 +10,7 @@ function plannedDateLabel(date) {
 const uuid = () => crypto.randomUUID();
 const example = 'Maya: Please send the new homepage prototype to the design team before tomorrow afternoon’s review.\nAlex: Got it, thanks!\nMaya: Also, summarize the customer feedback for the product team by Friday.';
 let data={version:1,projects:['My Work'],tasks:[]},view='today',tag='',compact=false,dragId='',lastDay=day(),locked=false;
-const titles={today:'Today',all:'All tasks',done:'Completed'};
+const titles={today:'Today',all:'All tasks',done:'Completed',journal:'Journal'};
 const projectOfView=()=>view.startsWith('p:')?view.slice(2):null;
 // Project names are storage keys. Display the original built-in list in English
 // without changing task references, even when the user also has a list named My Work.
@@ -39,7 +39,7 @@ function change(fn){
 }
 function action(p){p.catch(e=>toast(e.message))}
 function go(v){view=v;tag='';render()}
-const listIcons={today:'day-star',all:'project-list',done:'completed'};
+const listIcons={today:'day-star',all:'project-list',done:'completed',journal:'journal-icon'};
 const projectTone=name=>'project-'+Math.max(0,data.projects.indexOf(name))%5;
 function symbol(name){return '<span class="symbol '+name+'" aria-hidden="true"></span>'}
 function navButton(id,label,count){
@@ -221,7 +221,7 @@ function showTaskPicker(anchor, task, field) {
 }
 function render(){
   const tasks=data.tasks,open=tasks.filter(t=>!t.done),today=tasks.filter(isToday),project=projectOfView();
-  $('nav').innerHTML=navButton('today','Today',today.filter(t=>!t.done).length)+navButton('all','All tasks',open.length)+navButton('done','Completed',tasks.length-open.length);
+  $('nav').innerHTML=navButton('today','Today',today.filter(t=>!t.done).length)+navButton('all','All tasks',open.length)+navButton('done','Completed',tasks.length-open.length)+navButton('journal','Journal',journalEntries().length);
   $('projects').innerHTML=data.projects.map(p=>navButton('p:'+p,p,open.filter(t=>t.project===p).length)).join('');
   $('viewIcon').className=project?projectTone(project):view;
   $('viewIcon').innerHTML=symbol(project?'folder-icon':listIcons[view]);
@@ -235,6 +235,8 @@ function render(){
   pin.setAttribute('aria-label',pin.title);
   pin.setAttribute('aria-pressed',String(compact));
   $('manual').hidden=view==='done';
+  $('taskSort').closest('.listhead').hidden=view==='journal';
+  if(view==='journal'){renderJournal();return}
   let list = view === 'today' ? today : view === 'done' ? tasks.filter(t => t.done)
     : project ? tasks.filter(t => t.project === project) : open;
   const tags = [...new Set(list.map(t => t.tag).filter(Boolean))];

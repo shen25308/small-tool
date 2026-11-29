@@ -39,7 +39,7 @@ $('newTag').onclick=()=>{
 };
 
 function openTaskSearch() {
-  dialog('Search','<label class="reader-only" for="searchQuery">Search tasks and projects</label><input id="searchQuery" type="search" placeholder="Search tasks, tags, or projects…" autocomplete="off"><div id="searchMatches"></div>');
+  dialog('Search','<label class="reader-only" for="searchQuery">Search tasks, projects, and journal</label><input id="searchQuery" type="search" placeholder="Search tasks, projects, or journal…" autocomplete="off"><div id="searchMatches"></div>');
   const input=$('searchQuery');
   function matches() {
     const value=input.value.trim().toLocaleLowerCase();
@@ -47,11 +47,14 @@ function openTaskSearch() {
     const tasks=data.tasks.filter(t=>[t.title,projectLabel(t.project),t.tag].join(' ').toLocaleLowerCase().includes(value));
     const projectRows=projects.map(p=>'<button type="button" data-search-project="'+esc(p)+'">'+symbol('folder-icon')+esc(projectLabel(p))+'</button>').join('');
     const taskRows=tasks.map(t=>'<button type="button" data-search-task="'+esc(t.id)+'"><span class="search-result-priority">'+esc(t.priority)+'</span><span>'+esc(t.title)+'</span></button>').join('');
-    $('searchMatches').innerHTML=(projectRows?'<h3>Projects</h3>'+projectRows:'')+(taskRows?'<h3>Tasks</h3>'+taskRows:'')||'<p class="hint">No matches.</p>';
+    const notes=journalEntries().filter(n=>n.text.toLocaleLowerCase().includes(value)).slice(0,30);
+    const noteRows=notes.map(n=>'<button type="button" data-search-note="'+esc(n.id)+'"><span class="search-result-priority">'+esc(plannedDateLabel(day(new Date(n.created))))+'</span><span>'+esc(journalSnippet(n.text,value))+'</span></button>').join('');
+    $('searchMatches').innerHTML=(projectRows?'<h3>Projects</h3>'+projectRows:'')+(taskRows?'<h3>Tasks</h3>'+taskRows:'')+(noteRows?'<h3>Journal</h3>'+noteRows:'')||'<p class="hint">No matches.</p>';
   }
   input.oninput=matches;
   $('searchMatches').onclick=event=>{
-    const task=event.target.closest('[data-search-task]'), project=event.target.closest('[data-search-project]');
+    const task=event.target.closest('[data-search-task]'), project=event.target.closest('[data-search-project]'), note=event.target.closest('[data-search-note]');
+    if (note) {const entry=journalEntries().find(n=>n.id===note.dataset.searchNote);if(entry)journalForm(entry)}
     if (task) {const record=data.tasks.find(t=>t.id===task.dataset.searchTask);if(record)taskForm(record)}
     if (project) {closeDialog();go('p:'+project.dataset.searchProject)}
   };
