@@ -10,7 +10,8 @@
   <link rel="stylesheet" href="results.css">
   <link rel="stylesheet" href="board.css">
   <link rel="stylesheet" href="task-list.css">
-  <link rel="stylesheet" href="journal.css">
+  <link rel="stylesheet" href="plugins.css">
+  <link rel="stylesheet" href="plugins/journal/journal.css">
   <title>My Notes · Shishi</title>
 </head>
 <body>
@@ -50,13 +51,16 @@
   <div id="boardMenu" popover="auto" aria-label="Workspace options">
     <button id="openCapture"><span class="symbol sparkles" aria-hidden="true"></span>Capture tasks from a message</button>
     <button id="manual"><span class="symbol plus" aria-hidden="true"></span>Add task</button>
-    <button id="newJournal" title="New journal entry (⌘J)"><span class="symbol journal-icon" aria-hidden="true"></span>New journal entry</button>
+    <div id="pluginMenu"></div>
     <button id="peekLatest"><span class="symbol inbox" aria-hidden="true"></span>Latest result</button>
     <button id="edgeToggle" aria-pressed="false"><span class="symbol edge" aria-hidden="true"></span><span>Show result panel</span></button>
     <button id="pin" aria-label="Switch to compact view">Compact view</button>
+    <button id="managePlugins"><span class="symbol plugin-icon" aria-hidden="true"></span>Plugins…</button>
   </div>
   <dialog id="dialog" aria-labelledby="dialogTitle"><div id="dialogBody"></div></dialog>
   <div id="toast" role="status" aria-live="polite"></div>
-  <script src="app.js"></script><script src="result-digest.js"></script><script src="result-ui.js"></script><script src="providers.js"></script><script src="inbox.js"></script><script src="board.js"></script><script src="journal.js"></script>
+  <script src="app.js"></script><script src="plugins.js"></script><script src="result-digest.js"></script><script src="result-ui.js"></script><script src="providers.js"></script><script src="inbox.js"></script><script src="board.js"></script>
+  <!-- Plugins: each folder under plugins/ registers itself with Shishi.register(). -->
+  <script src="plugins/journal/markdown.js"></script><script src="plugins/journal/journal.js"></script>
 </body>
 </html>

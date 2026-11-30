@@ -58,6 +58,26 @@
 			<key>NSRequiredContext</key>
 			<dict/>
 		</dict>
+		<dict>
+			<key>NSMenuItem</key>
+			<dict>
+				<key>default</key>
+				<string>Shishi: Save Selection to Journal</string>
+			</dict>
+			<key>NSMessage</key>
+			<string>pluginService</string>
+			<key>NSUserData</key>
+			<string>journal/capture</string>
+			<key>NSPortName</key>
+			<string>Shishi</string>
+			<key>NSSendTypes</key>
+			<array>
+				<string>public.utf8-plain-text</string>
+				<string>NSStringPboardType</string>
+			</array>
+			<key>NSRequiredContext</key>
+			<dict/>
+		</dict>
 	</array>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>

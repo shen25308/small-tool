@@ -1,5 +1,6 @@
 import AppKit
 import CryptoKit
+import UniformTypeIdentifiers
 import WebKit
 
 struct Entry: Codable {
@@ -184,6 +185,10 @@ final class Host: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
         return result
     }()
     private lazy var providers = ExternalProviders(resources:resources)
+    private lazy var plugins = PluginManifest.installed(in:resources.appendingPathComponent("UI/plugins",isDirectory:true))
+    private var pluginMenus: [String:NSMenuItem] = [:]
+    private var enabledPlugins: Set<String>?
+    private var pendingPluginCommands: [(request:[String:Any],opens:String)] = []
     private var storeUnreadable = false
     private let resources = Bundle.main.resourceURL!
 
@@ -268,6 +273,22 @@ final class Host: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
         mode.target=self
         bar.addItem(workItem)
         workItem.submenu=work
+        // Each plugin with a manifest menu gets its own menu. A key already used above is left off.
+        let usedKeys=Set(bar.items.compactMap(\.submenu).flatMap(\.items).map(\.keyEquivalent).filter{!$0.isEmpty})
+        for plugin in plugins {
+            guard let menu=plugin.menu,!menu.items.isEmpty else {continue}
+            let top=NSMenuItem()
+            let list=NSMenu(title:menu.title)
+            for entry in menu.items {
+                let key=entry.key.map{usedKeys.contains($0) ? "" : $0} ?? ""
+                let item=list.addItem(withTitle:entry.title,action:#selector(pluginMenuItem(_:)),keyEquivalent:key)
+                item.target=self
+                item.representedObject=[plugin.id,entry.command,entry.opens ?? "window"]
+            }
+            top.submenu=list
+            bar.addItem(top)
+            pluginMenus[plugin.id]=top
+        }
         NSApp.mainMenu=bar
     }
     private func addWindowControls() {
@@ -403,6 +424,54 @@ final class Host: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
         window.setFrame(NSRect(x:x,y:y,width:width,height:height),display:true)
     }
     @objc private func captureMenu(){ receive("") }
+    @objc private func pluginMenuItem(_ sender:NSMenuItem) {
+        guard let info=sender.representedObject as? [String],info.count==3 else {return}
+        runPluginCommand(["plugin":info[0],"command":info[1]],opens:info[2])
+    }
+    // Commands wait until the page has loaded the workspace and registered its plugins.
+    private func runPluginCommand(_ request:[String:Any],opens:String) {
+        guard ready else {pendingPluginCommands.append((request,opens));return}
+        if opens != "none" {
+            if opens=="workspace" && compact {setCompact(false)}
+            NSApp.activate(ignoringOtherApps:true)
+            window.makeKeyAndOrderFront(nil)
+        }
+        tell("pluginCommand",request)
+    }
+    // Services declared in Info.plist with NSMessage pluginService and NSUserData "plugin/command".
+    @objc func pluginService(_ board:NSPasteboard,userData:String?,error errorPtr:AutoreleasingUnsafeMutablePointer<NSString?>) {
+        guard let target=PluginManifest.service(userData,in:plugins) else {errorPtr.pointee="This Shishi plugin is not installed.";return}
+        if let enabled=enabledPlugins,!enabled.contains(target.plugin.id) {
+            errorPtr.pointee=("Turn on "+target.plugin.name+" in Shishi first: More (…) → Plugins.") as NSString
+            return
+        }
+        guard let text=board.string(forType:.string)?.trimmingCharacters(in:.whitespacesAndNewlines),!text.isEmpty else {
+            errorPtr.pointee="Select some text first.";return
+        }
+        var request:[String:Any]=["plugin":target.plugin.id,"command":target.command,"text":String(text.prefix(50000))]
+        // The app the Service was chosen in is still frontmost, so it names the source.
+        if let source=NSWorkspace.shared.frontmostApplication,source.processIdentifier != ProcessInfo.processInfo.processIdentifier,
+           let name=source.localizedName {request["app"]=name}
+        runPluginCommand(request,opens:"none")
+    }
+    private func saveFile(_ text:String,name:String,request:String) {
+        let panel=NSSavePanel()
+        panel.nameFieldStringValue=(name as NSString).lastPathComponent
+        panel.canCreateDirectories=true
+        panel.isExtensionHidden=false
+        let ext=(name as NSString).pathExtension
+        if !ext.isEmpty,let type=UTType(filenameExtension:ext) {panel.allowedContentTypes=[type]}
+        let finish:(NSApplication.ModalResponse)->Void={ [weak self] response in
+            guard let self else {return}
+            guard response == .OK,let url=panel.url else {self.reply(request,true,NSNull());return}
+            do {
+                try Data(text.utf8).write(to:url,options:.atomic)
+                self.reply(request,true,url.lastPathComponent)
+            } catch {self.reply(request,false,error.localizedDescription)}
+        }
+        if window.isVisible {panel.beginSheetModal(for:window,completionHandler:finish)}
+        else {NSApp.activate(ignoringOtherApps:true);panel.begin(completionHandler:finish)}
+    }
     @objc func captureWork(_ board: NSPasteboard, userData: String?, error errorPtr: AutoreleasingUnsafeMutablePointer<NSString?>) {
         guard let text=board.string(forType:.string),!text.isEmpty else { errorPtr.pointee="Select some text first.";return }
         guard text.count<=2400 else { errorPtr.pointee="Select up to 2,400 characters at a time.";return }
@@ -485,6 +554,9 @@ final class Host: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
                 }
                 reply(id,true,true)
                 if let text=pendingSource{pendingSource=nil;receive(text)}
+                let queued=pendingPluginCommands
+                pendingPluginCommands=[]
+                for item in queued {runPluginCommand(item.request,opens:item.opens)}
             case "syncInboxes":
                 inboxQueue.async {
                     self.scanInboxes(force:true)
@@ -586,6 +658,24 @@ final class Host: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
                 }
                 reply(id,true,true)
             case "paste": reply(id,true,NSPasteboard.general.string(forType:.string) ?? "")
+            case "pluginState":
+                let enabled=Set(body["enabled"] as? [String] ?? [])
+                enabledPlugins=enabled
+                for (plugin,item) in pluginMenus {item.isHidden = !enabled.contains(plugin)}
+                reply(id,true,plugins.map(\.id))
+            case "openLink":
+                guard let text=body["url"] as? String,let url=URL(string:text),let scheme=url.scheme?.lowercased(),
+                      scheme=="mailto" || ((scheme=="http" || scheme=="https") && url.host != nil) else {throw AppIssue("This link cannot be opened.")}
+                guard NSWorkspace.shared.open(url) else {throw AppIssue("macOS could not open this link.")}
+                reply(id,true,true)
+            case "copyText":
+                guard let text=body["text"] as? String else {throw AppIssue("There is nothing to copy.")}
+                NSPasteboard.general.clearContents()
+                guard NSPasteboard.general.setString(text,forType:.string) else {throw AppIssue("The text could not be copied.")}
+                reply(id,true,true)
+            case "saveFile":
+                guard let text=body["text"] as? String,let name=body["name"] as? String,!name.isEmpty else {throw AppIssue("There is nothing to export.")}
+                saveFile(text,name:name,request:id)
             case "latestSize":
                 sizeLatestResult(expanded:body["expanded"] as? Bool == true)
                 reply(id,true,true)

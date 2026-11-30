@@ -1,0 +1,15 @@
+{
+  "id": "journal",
+  "name": "Journal",
+  "version": "2.0",
+  "description": "Dated entries with titles, Markdown, #tags, and project links.",
+  "menu": {
+    "title": "Journal",
+    "items": [
+      {"title": "New Journal Entry", "command": "new", "key": "j", "opens": "window"},
+      {"title": "Open Journal", "command": "open", "key": "J", "opens": "workspace"},
+      {"title": "Export Journal…", "command": "export", "opens": "window"}
+    ]
+  },
+  "services": ["capture"]
+}

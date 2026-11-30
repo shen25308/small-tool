@@ -24,9 +24,15 @@ Choose a project or tag in the sidebar to filter tasks. Use the magnifying glass
 
 ## Keep a journal
 
-Choose **Journal** in the sidebar to jot down ideas, observations, and reflections. Type in the box at the top and press **Save entry** or ⌘↩. Entries appear newest first, grouped by day, with the time they were written. Long entries collapse to a few lines; use **Show more** to read the rest. Click an entry to edit or delete it. A deleted entry can be restored with **Undo**, and closing an edit before saving offers **Keep editing**. The list shows the most recent entries first; **Show older entries** loads more.
+The Journal is a plugin. Choose **Journal** in the sidebar to write down ideas, observations, reading notes, and longer essays. Type in the box at the top and press **Save entry** or ⌘↩. Choose **Full editor** for a title, a formatting toolbar, a preview, and a project. Entries appear newest first, grouped by day.
 
-To write an entry from anywhere, including the floating Today list, choose **More (…) → New journal entry** or press ⌘J. Text you have not saved yet is kept as a draft, including after you quit Shishi. Search (⌘F) also finds journal entries. Entries are saved on this Mac in the same workspace file as your tasks.
+- **Formatting.** Entries use Markdown: headings, bold and italic, lists and checklists, quotes, code, tables, and links. Bare web addresses, DOIs (`doi:10.1016/…`), and arXiv IDs (`arXiv:2101.01234`) become links that open in your browser. ⌘B and ⌘I format the selection. **Formatting help** in the editor lists the syntax.
+- **Tags, projects, and months.** Type `#idea` anywhere in an entry to tag it; Chinese tags such as `#晶界` work too. Choose a tag, a project, or a month above the list, or search the journal. A project's page lists its latest journal entries, and the daily wrap-up shows today's entries.
+- **Reading and editing.** Text in an entry can be selected and copied, including by double-clicking a word. Use **Edit** or **Copy** beside the time. Long entries collapse; **Show more** expands them. Deleting offers **Undo**, and closing an unsaved edit offers **Keep editing**.
+- **Export.** Choose **Export…** to save all entries, or the ones matching the current filter, as Markdown (readable in any editor and convertible to Word or PDF) or as JSON. **Copy** puts the same text on the clipboard.
+- **From anywhere.** Press ⌘J or choose **Journal → New Journal Entry** in the menu bar, including from the floating Today list. Unsaved text is kept as a draft, even after you quit Shishi. In another app, select text and choose **Services → Shishi: Save Selection to Journal**; the entry records which app it came from. You can give the Service a shortcut in System Settings → Keyboard → Keyboard Shortcuts → Services.
+
+Entries are saved on this Mac in the same workspace file as your tasks. To hide the Journal, turn it off in **More (…) → Plugins**; its entries are kept. To build your own plugin, see [PLUGINS.md](PLUGINS.md).
 
 ## Read a result beside your editor
 

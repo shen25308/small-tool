@@ -10,7 +10,7 @@ function plannedDateLabel(date) {
 const uuid = () => crypto.randomUUID();
 const example = 'Maya: Please send the new homepage prototype to the design team before tomorrow afternoon’s review.\nAlex: Got it, thanks!\nMaya: Also, summarize the customer feedback for the product team by Friday.';
 let data={version:1,projects:['My Work'],tasks:[]},view='today',tag='',compact=false,dragId='',lastDay=day(),locked=false;
-const titles={today:'Today',all:'All tasks',done:'Completed',journal:'Journal'};
+const titles={today:'Today',all:'All tasks',done:'Completed'};
 const projectOfView=()=>view.startsWith('p:')?view.slice(2):null;
 // Project names are storage keys. Display the original built-in list in English
 // without changing task references, even when the user also has a list named My Work.
@@ -18,7 +18,7 @@ function projectLabel(name) {
   if (name !== '\u6211\u7684\u5de5\u4f5c' || data.projects[0] !== name) return name;
   return data.projects.includes('My Work') ? 'My Work (original)' : 'My Work';
 }
-const currentTitle=()=>projectOfView()?projectLabel(projectOfView()):titles[view];
+const currentTitle=()=>projectOfView()?projectLabel(projectOfView()):Shishi.view(view)?.title??titles[view];
 const isToday=t=>t.planned===day() || (!t.done && t.planned && t.planned<day());
 const pending=new Map();
 function native(op, payload={}){
@@ -39,12 +39,12 @@ function change(fn,quiet=false){
 }
 function action(p){p.catch(e=>toast(e.message))}
 function go(v){view=v;tag='';render()}
-const listIcons={today:'day-star',all:'project-list',done:'completed',journal:'journal-icon'};
+const listIcons={today:'day-star',all:'project-list',done:'completed'};
 const projectTone=name=>'project-'+Math.max(0,data.projects.indexOf(name))%5;
 function symbol(name){return '<span class="symbol '+name+'" aria-hidden="true"></span>'}
-function navButton(id,label,count){
+function navButton(id,label,count,glyph){
   const project=id.startsWith('p:'), drop=project||id==='today';
-  const icon=symbol(project?'folder-icon':listIcons[id]);
+  const icon=symbol(project?'folder-icon':glyph||listIcons[id]);
   return '<button data-view="'+esc(id)+'" '+(view===id?'class="active" aria-current="page" ':'')+
     (drop?'data-target="'+esc(id)+'" ':'')+'>'+icon+'<span class="prname">'+esc(project?projectLabel(label):label)+'</span><span class="num">'+(count||'')+'</span></button>';
 }
@@ -220,11 +220,14 @@ function showTaskPicker(anchor, task, field) {
   (input ?? choicesBox.querySelector('button[aria-pressed=true],button'))?.focus();
 }
 function render(){
+  // Plugin views are keyed "x:<plugin>:<view>". Fall back to Today when a plugin is off or removed.
+  const pluginView=view.startsWith('x:')?Shishi.view(view):null;
+  if(view.startsWith('x:')&&!pluginView)view='today';
   const tasks=data.tasks,open=tasks.filter(t=>!t.done),today=tasks.filter(isToday),project=projectOfView();
-  $('nav').innerHTML=navButton('today','Today',today.filter(t=>!t.done).length)+navButton('all','All tasks',open.length)+navButton('done','Completed',tasks.length-open.length)+navButton('journal','Journal',journalEntries().length);
+  $('nav').innerHTML=navButton('today','Today',today.filter(t=>!t.done).length)+navButton('all','All tasks',open.length)+navButton('done','Completed',tasks.length-open.length)+Shishi.navHTML();
   $('projects').innerHTML=data.projects.map(p=>navButton('p:'+p,p,open.filter(t=>t.project===p).length)).join('');
-  $('viewIcon').className=project?projectTone(project):view;
-  $('viewIcon').innerHTML=symbol(project?'folder-icon':listIcons[view]);
+  $('viewIcon').className=project?projectTone(project):pluginView?'plugin-view':view;
+  $('viewIcon').innerHTML=symbol(project?'folder-icon':pluginView?pluginView.icon:listIcons[view]);
   $('dateline').textContent=new Intl.DateTimeFormat('en-US',{month:'long',day:'numeric',weekday:'long'}).format(new Date());
   $('pageTitle').textContent=tag || currentTitle();
   $('wrapUp').hidden=view!=='today';
@@ -235,8 +238,8 @@ function render(){
   pin.setAttribute('aria-label',pin.title);
   pin.setAttribute('aria-pressed',String(compact));
   $('manual').hidden=view==='done';
-  $('taskSort').closest('.listhead').hidden=view==='journal';
-  if(view==='journal'){renderJournal();return}
+  $('taskSort').closest('.listhead').hidden=!!pluginView;
+  if(pluginView){$('pool').innerHTML='';Shishi.renderView(pluginView,$('tasks'));return}
   let list = view === 'today' ? today : view === 'done' ? tasks.filter(t => t.done)
     : project ? tasks.filter(t => t.project === project) : open;
   const tags = [...new Set(list.map(t => t.tag).filter(Boolean))];
@@ -260,7 +263,7 @@ function render(){
     groups = data.projects.map((name, index) => projectGroup(name, waiting.filter(t => t.project === name), index)).join('') +
       '<button type="button" class="inline-add new-group" data-new-group><span aria-hidden="true">+</span>New project</button>';
   }
-  $('pool').innerHTML = groups;
+  $('pool').innerHTML = groups + (project ? Shishi.slot('projectFooter', project) : '');
 
 }
 let dialogBack=closeDialog;
@@ -268,6 +271,7 @@ function dialog(title,body,navigation={}) {
   const modal=$('dialog');
   const backLabel=navigation.label||'Back to workspace';
   dialogBack=navigation.back||closeDialog;
+  modal.className=navigation.className||'';
   $('dialogBody').innerHTML='<div class="dialog-head"><button type="button" class="dialog-back" aria-label="'+esc(backLabel)+'">'+symbol('back')+esc(backLabel)+'</button><h2 id="dialogTitle">'+esc(title)+'</h2><button type="button" class="close" data-close title="Close dialog" aria-label="Close dialog">'+symbol('close-icon')+'</button></div>'+body;
   $('dialogBody').querySelector('.dialog-back').onclick=()=>dialogBack();
   modal.scrollTop=0;
@@ -397,4 +401,4 @@ window.showWorkspaceHome=()=>{
 window.openMessage=text=>{capture(text||'')};
 document.addEventListener('keydown',e=>{if(e.metaKey&&e.key==='n'){e.preventDefault();taskForm()}});
 setInterval(()=>{if(lastDay!==day()){lastDay=day();render()}},30000);
-document.addEventListener('DOMContentLoaded',async()=>{try{const s=await native('load');if(s)data=s;render();await native('ready')}catch(e){locked=true;render();$('tasks').textContent='Shishi could not load your lists. Saving is paused to protect your data. '+e.message}});
+document.addEventListener('DOMContentLoaded',async()=>{try{const s=await native('load');if(s)data=s;await Shishi.start();render();await native('ready')}catch(e){locked=true;render();$('tasks').textContent='Shishi could not load your lists. Saving is paused to protect your data. '+e.message}});

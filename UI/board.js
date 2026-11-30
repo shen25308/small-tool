@@ -39,7 +39,9 @@ $('newTag').onclick=()=>{
 };
 
 function openTaskSearch() {
-  dialog('Search','<label class="reader-only" for="searchQuery">Search tasks, projects, and journal</label><input id="searchQuery" type="search" placeholder="Search tasks, projects, or journal…" autocomplete="off"><div id="searchMatches"></div>');
+  const kinds=['tasks','tags','projects',...Shishi.searchNames()];
+  const scope=kinds.slice(0,-1).join(', ')+', or '+kinds.at(-1);
+  dialog('Search','<label class="reader-only" for="searchQuery">Search '+esc(scope)+'</label><input id="searchQuery" type="search" placeholder="Search '+esc(scope)+'…" autocomplete="off"><div id="searchMatches"></div>');
   const input=$('searchQuery');
   function matches() {
     const value=input.value.trim().toLocaleLowerCase();
@@ -47,14 +49,12 @@ function openTaskSearch() {
     const tasks=data.tasks.filter(t=>[t.title,projectLabel(t.project),t.tag].join(' ').toLocaleLowerCase().includes(value));
     const projectRows=projects.map(p=>'<button type="button" data-search-project="'+esc(p)+'">'+symbol('folder-icon')+esc(projectLabel(p))+'</button>').join('');
     const taskRows=tasks.map(t=>'<button type="button" data-search-task="'+esc(t.id)+'"><span class="search-result-priority">'+esc(t.priority)+'</span><span>'+esc(t.title)+'</span></button>').join('');
-    const notes=journalEntries().filter(n=>n.text.toLocaleLowerCase().includes(value)).slice(0,30);
-    const noteRows=notes.map(n=>'<button type="button" data-search-note="'+esc(n.id)+'"><span class="search-result-priority">'+esc(plannedDateLabel(day(new Date(n.created))))+'</span><span>'+esc(journalSnippet(n.text,value))+'</span></button>').join('');
-    $('searchMatches').innerHTML=(projectRows?'<h3>Projects</h3>'+projectRows:'')+(taskRows?'<h3>Tasks</h3>'+taskRows:'')+(noteRows?'<h3>Journal</h3>'+noteRows:'')||'<p class="hint">No matches.</p>';
+    $('searchMatches').innerHTML=(projectRows?'<h3>Projects</h3>'+projectRows:'')+(taskRows?'<h3>Tasks</h3>'+taskRows:'')+Shishi.search(value)||'<p class="hint">No matches.</p>';
   }
   input.oninput=matches;
   $('searchMatches').onclick=event=>{
-    const task=event.target.closest('[data-search-task]'), project=event.target.closest('[data-search-project]'), note=event.target.closest('[data-search-note]');
-    if (note) {const entry=journalEntries().find(n=>n.id===note.dataset.searchNote);if(entry)journalForm(entry)}
+    const task=event.target.closest('[data-search-task]'), project=event.target.closest('[data-search-project]'), result=event.target.closest('[data-plugin-result]');
+    if (result) Shishi.openResult(result);
     if (task) {const record=data.tasks.find(t=>t.id===task.dataset.searchTask);if(record)taskForm(record)}
     if (project) {closeDialog();go('p:'+project.dataset.searchProject)}
   };
@@ -66,7 +66,7 @@ $('wrapUp').onclick=()=>{
   const done=today.filter(t=>t.done), open=today.filter(t=>!t.done);
   const section=(title,rows)=>'<h3>'+title+' <span>'+rows.length+'</span></h3>'+
     (rows.length?'<ul>'+rows.map(t=>'<li>'+esc(t.title)+'</li>').join('')+'</ul>':'<p class="hint">None</p>');
-  dialog('Daily wrap-up','<div class="wrap-summary">'+section('Completed',done)+section('Still open',open)+'</div><div class="actions"><button class="primary" data-close>Done</button></div>');
+  dialog('Daily wrap-up','<div class="wrap-summary">'+section('Completed',done)+section('Still open',open)+Shishi.slot('wrapUp')+'</div><div class="actions"><button class="primary" data-close>Done</button></div>');
 };
 
 $('taskSort').onchange=render;
