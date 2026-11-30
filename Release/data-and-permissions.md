@@ -1,6 +1,6 @@
 # Shishi preview: data and permissions
 
-Shishi stores your task lists and inbox on this Mac. A result card summarizes the saved reply: changes, files, checks, and outstanding actions. You can open the original text inside the card. The bundled model extracts tasks from pasted work messages locally.
+Shishi stores your task lists, journal entries, and inbox on this Mac. Journal entries and an unsaved journal draft stay in the local workspace file. No connected source reads them. A result card summarizes the saved reply: changes, files, checks, and outstanding actions. You can open the original text inside the card. The bundled model extracts tasks from pasted work messages locally.
 
 | Enabled source | What Shishi reads or receives | Your controls |
 | --- | --- | --- |

@@ -33,8 +33,8 @@ window.hostReply=(id,ok,value)=>{const p=pending.get(id);if(!p)return;pending.de
 let toastTimer;
 function toast(msg){$('toast').textContent=msg;$('toast').classList.add('toast-show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('toast-show'),3000)}
 let writeQueue=Promise.resolve();
-function change(fn){
-  const write=async()=>{if(locked)throw Error('Shishi could not read the workspace file. Saving is paused.');const next=structuredClone(data);fn(next);await native('save',{state:next});data=next;render()};
+function change(fn,quiet=false){
+  const write=async()=>{if(locked)throw Error('Shishi could not read the workspace file. Saving is paused.');const next=structuredClone(data);fn(next);await native('save',{state:next});data=next;if(!quiet)render()};
   const result=writeQueue.then(write);writeQueue=result.catch(()=>{});return result;
 }
 function action(p){p.catch(e=>toast(e.message))}

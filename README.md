@@ -24,9 +24,9 @@ Choose a project or tag in the sidebar to filter tasks. Use the magnifying glass
 
 ## Keep a journal
 
-Choose **Journal** in the sidebar to jot down ideas, observations, and reflections. Type in the box at the top and press **Save entry** or ⌘↩. Entries appear newest first, grouped by day, with the time they were written. Long entries collapse to a few lines; use **Show more** to read the rest. Click an entry to edit or delete it. A deleted entry can be restored with **Undo**.
+Choose **Journal** in the sidebar to jot down ideas, observations, and reflections. Type in the box at the top and press **Save entry** or ⌘↩. Entries appear newest first, grouped by day, with the time they were written. Long entries collapse to a few lines; use **Show more** to read the rest. Click an entry to edit or delete it. A deleted entry can be restored with **Undo**, and closing an edit before saving offers **Keep editing**. The list shows the most recent entries first; **Show older entries** loads more.
 
-To write an entry from anywhere, including the floating Today list, choose **More (…) → New journal entry** or press ⌘J. An unsaved draft stays in the box if you close it. Search (⌘F) also finds journal entries. Entries are saved on this Mac in the same workspace file as your tasks.
+To write an entry from anywhere, including the floating Today list, choose **More (…) → New journal entry** or press ⌘J. Text you have not saved yet is kept as a draft, including after you quit Shishi. Search (⌘F) also finds journal entries. Entries are saved on this Mac in the same workspace file as your tasks.
 
 ## Read a result beside your editor
 
